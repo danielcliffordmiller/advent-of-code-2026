@@ -1,0 +1,86 @@
+#!/bin/sh
+#|-*- mode:lisp -*-|#
+#|
+exec ros -Q -- $0 "$@"
+|#
+(progn ;;init forms
+  (ros:ensure-asdf)
+  #+quicklisp(ql:quickload '(:alexandria :serapeum) :silent t))
+
+(defpackage :ros.script.solution.4005177607
+  (:use :cl :alexandria :serapeum))
+(in-package :ros.script.solution.4005177607)
+
+(defvar *waypoints*
+  '((#\r 0)
+    (#\o 1)
+    (#\y 2)
+    (#\g 3)
+    (#\b 4)
+    (#\v 5)))
+
+(defvar *number-of-waypoints* (length *waypoints*))
+
+(eval
+ `(defun waypoint-value (waypoint)
+   (ecase waypoint
+     ,@*waypoints*)))
+
+(defun waypoint-distance (start end)
+  (if (>= start end)
+      (- (+ end *number-of-waypoints*) start)
+      (- end start)))
+
+(defun first-solution ()
+  (loop with prev = #\r
+	for char = (read-char *standard-input* nil)
+	while (and char (not (eq char #\Newline)))
+	for pair = (mapcar #'waypoint-value (list prev char))
+	for distance = (apply #'waypoint-distance pair)
+	summing distance
+	do (setf prev char)))
+
+(defun cover-distance (waypoint-and-distance next-count)
+  "Used in the second solution"
+  (destructuring-bind (waypoint distance) waypoint-and-distance
+    (destructuring-bind (next-waypoint . count) next-count
+      (list
+       next-waypoint
+       (+
+	distance
+	(waypoint-distance waypoint next-waypoint)
+	(* *number-of-waypoints* (1- count)))))))
+
+;; Yuck!
+(defun second-solution ()
+  (let* ((buffer (read-stream-content-into-byte-vector *standard-input*))
+	 (distance-seq
+	   (funcall
+	    (compose
+	     (rcurry #'sort-new #'> :key #'car)
+	     (curry
+	      #'mapcar
+	      #'(lambda (e)
+		  (let ((wv (waypoint-value (car e))))
+		    (cons
+		     (if (zerop wv)
+			 wv
+			 (- wv *number-of-waypoints*))
+		     (cdr e)))))
+	     (rcurry (curry #'remove #\Newline) :key #'car)
+	     #'hash-table-alist
+	     #'frequencies
+	     (curry #'map 'vector #'code-char))
+	    buffer)))
+    (second (reduce #'cover-distance
+		    distance-seq
+		    :initial-value (list 0 0)))))
+
+(defun main (&rest argv)
+  (declare (ignorable argv))
+  (let ((solution (ecase (parse-integer (first argv))
+		    (1 #'first-solution)
+		    (2 #'second-solution))))
+    (format t "~a~%" (funcall solution))))
+
+;;; vim: set ft=lisp lisp:
