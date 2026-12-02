@@ -1,0 +1,14 @@
+* Advent of Code 2026
+
+This is my way to track the [[https://adventofcode.com/2026][advent of code 2026]]. It is pretty
+straightforward the way that it is organized. There is a folder for
+every day, and under each there is a program called ~solution~ and a
+file, one for the exmaple code and one of the input that was given to
+solve.
+
+All the scripts take input on STDIN, and take an argument to switch
+between with part to solve for:
+#+BEGIN_src
+ $ cd day-1/
+ $ cat example | ./solution 1
+#+END_src
