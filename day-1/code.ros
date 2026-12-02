@@ -1,0 +1,32 @@
+#!/bin/sh
+#|-*- mode:lisp -*-|#
+#|
+exec ros -Q -- $0 "$@"
+|#
+(progn ;;init forms
+  (ros:ensure-asdf)
+  #+quicklisp(ql:quickload '(:alexandria :serapeum) :silent t))
+
+(defpackage :ros.script.code.4005089929
+  (:use :cl :alexandria :serapeum)
+  (:import-from :uiop #:slurp-stream-lines))
+(in-package :ros.script.code.4005089929)
+
+(defun main (&rest argv)
+  (declare (ignorable argv))
+  (let* ((pred (ecase (parse-integer (first argv))
+		 (1 #'>)
+		 (2 #'<))))
+    (funcall
+     (compose
+      (curry #'format t "~a~%")
+      (curry #'apply #'*)
+      (curry #'firstn 3)
+      (curry #'map 'list #'car)
+      (rcurry #'sort-new pred :key #'cdr)
+      #'hash-table-alist
+      #'frequencies
+      (curry #'mapcar #'parse-integer))
+     (slurp-stream-lines *standard-input*))))
+
+;;; vim: set ft=lisp lisp:
